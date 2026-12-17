@@ -1,0 +1,58 @@
+{
+ "n": 150,
+ "accuracy": 0.3,
+ "acc_ci": [
+  0.23240716608801582,
+  0.3775812895702717
+ ],
+ "macro_f1": 0.23557800224466896,
+ "ece": 0.32355005244414015,
+ "per_class": {
+  "cracks": {
+   "precision": 0.034482758620689655,
+   "recall": 0.04,
+   "f1": 0.03703703703703704,
+   "n": 50
+  },
+  "malformed_vias": {
+   "precision": 0.5121951219512195,
+   "recall": 0.84,
+   "f1": 0.6363636363636365,
+   "n": 50
+  },
+  "scratches": {
+   "precision": 0.1,
+   "recall": 0.02,
+   "f1": 0.03333333333333333,
+   "n": 50
+  }
+ },
+ "confusion": [
+  [
+   2,
+   39,
+   9
+  ],
+  [
+   8,
+   42,
+   0
+  ],
+  [
+   48,
+   1,
+   1
+  ]
+ ],
+ "model": "convnext_tiny",
+ "view": "harm",
+ "mode": "xsource",
+ "recipe": "bench",
+ "class_weights": true,
+ "params_m": 27.822435,
+ "train_seconds": 17.70018172264099,
+ "epochs": 25,
+ "by_family": {
+  "carinthia": 0.3
+ }
+}

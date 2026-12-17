@@ -1,0 +1,3 @@
+model,view,n,accuracy,macro_f1,ece,params_M,minutes,acc_carinthia
+convnext_tiny,orig,203,0.9852,0.9817,0.0979,27.8,2.7,0.985
+convnext_tiny,harm,203,0.9852,0.9817,0.0979,27.8,2.7,0.985

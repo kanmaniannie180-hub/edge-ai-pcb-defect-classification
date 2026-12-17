@@ -2,7 +2,7 @@ import torch
 
 import config
 from model import create_model
-from utils import (
+from training_utils import (
     AverageMeter,
     calculate_accuracy,
     set_seed
