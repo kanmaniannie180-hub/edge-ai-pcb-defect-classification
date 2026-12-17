@@ -9,7 +9,7 @@ import torch
 from tqdm import tqdm
 
 import config
-from utils import AverageMeter, calculate_accuracy
+from training_utils import AverageMeter, calculate_accuracy
 
 
 # =====================================================

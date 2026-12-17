@@ -1,274 +1,68 @@
-# 🚀 Edge AI PCB Defect Classification using ConvNeXt Tiny
+# PCB / Semiconductor Defect Classification: Validation Study
 
-> **A Transfer Learning--based PCB Defect Classification System with
-> PyTorch, ONNX Export, and an Interactive Streamlit Dashboard**
+An honest evaluation of an 8-class defect classifier on 632 images from mixed sources. The main finding is about generalisation: a strong in-distribution score that does not transfer to a different source. The study also exports a model to ONNX and runs it in a local Streamlit dashboard.
 
-------------------------------------------------------------------------
+## Headline results
+- **Baseline (original training recipe), grouped 5-fold CV, 8 classes, ConvNeXt-Tiny: 70.7% accuracy, macro F1 0.672.** Early stopping used a validation split taken from each training fold, so the test fold was never used to choose a model.
+- **Transfer to a new source does not work.** For the three classes both sources share (cracks, malformed vias, scratches), accuracy is near chance (33%) in both directions:
+  - Carinthia → other sources: 28.2% (n = 85)
+  - Other sources → Carinthia: 36.7% (n = 150)
+- Equalising image sharpness did not remove the source effect.
+- The holdout set (20%, 127 images) has **not** been evaluated.
 
-## 📖 Overview
+**Deployed model (EfficientNet-B0, ONNX):** 75.1% accuracy and macro F1 0.720 on grouped 5-fold CV, using the benchmark recipe, so it is not directly comparable to the 70.7% baseline. Trained on the 505 trainval images only. The ONNX export matched PyTorch on 64 of 64 training images, with a largest probability difference of 0.000006. Batch-1 inference, measured on Colab hardware: ONNX Runtime CPU median 15.2 ms per image, versus 48.2 ms for PyTorch CPU and 10.1 ms for PyTorch on a T4 GPU. The model file is 16 MB.
 
-This project presents a deep learning--based **PCB defect classification
-system** built using **ConvNeXt Tiny** and **transfer learning**. It
-provides an end-to-end workflow for training, evaluation, inference,
-ONNX export, and deployment through an interactive **Streamlit
-dashboard**.
+Full tables and caveats: [docs/RESULTS.md](docs/RESULTS.md). Limits and intended use: [docs/MODEL_CARD.md](docs/MODEL_CARD.md).
 
-The project demonstrates a production-style computer vision pipeline for
-automated optical inspection (AOI), enabling fast and accurate
-classification of common PCB manufacturing defects.
+## What this shows
+1. A strong in-distribution score can hide a source shortcut. The original data contained a source signal (image scale and look) that the model can use.
+2. Grouped validation by duplicate cluster is not enough when sources differ. Cross-source testing is needed to measure generalisation.
+3. The most useful next step is leave-one-archive-out testing across all eight classes, which is not yet done.
 
-------------------------------------------------------------------------
+## Data
+632 images, 8 classes, from 17 source files: 5 Carinthia `.npz` files (52×52 px) and 12 zip archives (native sizes 21 px to 2048 px). Raw folder names `opens` and `shorts` are normalised to `open` and `short`. Provenance for every image is recorded in `dataset_prepared/raw_manifest.csv`.
 
-## ✨ Features
+## Method
+- Duplicate audit (correlation ≥ 0.98, including flips and rotations) to build groups.
+- Grouped, class-stratified 20% holdout plus 5 grouped folds (`tools/make_splits.py`).
+- Baseline training: ConvNeXt-Tiny, backbone frozen for 10 epochs then unfrozen at learning rate 1e-5, AdamW, label smoothing 0.1, early stopping on validation loss (patience 8), seed 42. Colab T4 GPU.
+- Deployed model: EfficientNet-B0, 25 epochs on trainval only, exported with `tools/export_onnx_bench.py` (opset 17, dynamic batch).
+- Metrics: accuracy with Wilson 95% intervals, macro F1, per-class precision and recall, expected calibration error.
 
--   ConvNeXt Tiny (ImageNet Pretrained)
--   Transfer Learning
--   PyTorch Training Pipeline
--   Automatic Data Augmentation
--   AdamW Optimizer
--   Cosine Annealing LR Scheduler
--   Label Smoothing
--   Early Stopping
--   Mixed Precision (AMP)
--   Confusion Matrix
--   Precision, Recall & F1-Score
--   ONNX Export
--   GPU Acceleration
--   Interactive Streamlit Dashboard
--   Real-Time PCB Defect Prediction
--   Downloadable Prediction Report
+## Dashboard (Streamlit + ONNX Runtime)
+The dashboard uploads a PCB image, predicts the defect class with the ONNX model, and marks the result as auto-accept or send-to-review based on a confidence threshold. Each inspection is logged to a local SQLite history, and reviewers can correct labels. Inference runs on CPU and needs no PyTorch.
 
-------------------------------------------------------------------------
-
-## 🧠 Model
-
-  Property       Value
-  -------------- --------------------------------
-  Architecture   ConvNeXt Tiny
-  Framework      PyTorch
-  Input Size     224 × 224
-  Classes        8
-  Optimizer      AdamW
-  Scheduler      Cosine Annealing LR
-  Loss           CrossEntropy + Label Smoothing
-
-------------------------------------------------------------------------
-
-## Archtecture Diagram 
-
-<img width="1536" height="1024" alt="ChatGPT Image Jul 5, 2026, 09_08_20 PM" src="https://github.com/user-attachments/assets/c07fa07d-325d-466f-a99d-9dedeb8502a3" />
-
-------------------------------------------------------------------------
-
-## 📂 Dataset
-
-The dataset contains **632 real PCB inspection images** distributed
-across **8 defect classes**.
-
-  Split          Images
-  ------------ --------
-  Training          440
-  Validation         93
-  Testing            99
-  Total             632
-
-See **dataset.md** for complete details.> 
-**Dataset Organization:** The repository stores the processed dataset as separate `train`, `val`, and `test` directories at the repository root. This organization preserves the standard machine learning dataset split while simplifying repository navigation.
-
-------------------------------------------------------------------------
-## 📂 Dataset Structure
-
-The processed dataset is organized into three standard machine learning splits:
-
-```text
-train/
-val/
-test/
+Setup (Windows, PowerShell):
 ```
-
-Each split contains the same eight defect classes:
-
-```text
-train/
-├── bridges/
-├── clean/
-├── cracks/
-├── malformed_vias/
-├── open/
-├── other/
-├── scratches/
-└── short/
-
-val/
-├── bridges/
-├── clean/
-├── cracks/
-├── malformed_vias/
-├── open/
-├── other/
-├── scratches/
-└── short/
-
-test/
-├── bridges/
-├── clean/
-├── cracks/
-├── malformed_vias/
-├── open/
-├── other/
-├── scratches/
-└── short/
+pip install -r requirements_dashboard.txt
+mkdir models
+copy <path to model.onnx> models\efficientnet_b0_pcb.onnx
+streamlit run pcb_dashboard.py
 ```
+The model file is not in git (`*.onnx` is ignored). Produce it with `tools/export_onnx_bench.py`, or copy it from the export folder.
 
-> **Repository Note:** For ease of browsing and GitHub repository management, the processed dataset splits (`train`, `val`, and `test`) are stored directly in the repository root rather than inside a separate `dataset/` directory. Together, these folders constitute the complete processed dataset used for training, validation, and testing.
-------------------------------------------------------------------------
-## 🏗 Project Structure
+The default threshold of 0.80 is a placeholder. It has not been calibrated for the EfficientNet model.
 
-``` text
-PCB_Defect_EdgeAI/
-├── checkpoints/
-├── dataset/
-├── outputs/
-├── streamlit_app/
-├── config.py
-├── dataset.py
-├── model.py
-├── train.py
-├── trainer.py
-├── evaluate.py
-├── predict.py
-├── export_onnx.py
-├── benchmark.py
-├── utils.py
-├── requirements.txt
-├── README.md
-└── dataset.md
+## Limitations
+- Small test sets. Several per-class and cross-source counts are 15–20 images, so single-image changes shift results by several points.
+- The cross-source tests use only the three shared classes.
+- The model is overconfident on images from other sources.
+- The deployed model's 75.1% comes from grouped CV on the benchmark recipe, and its cross-source transfer has not been tested.
+- Latency was measured on Colab hardware, not on the target device.
+- Not yet done: unknown-input rejection, Grad-CAM, the holdout evaluation, and threshold calibration for the deployed model.
+
+## Reproduce
 ```
-------------------------------------------------------------------------
-
-##  System Workflow
-
-<img width="1536" height="1024" alt="ChatGPT Image Jul 5, 2026, 09_15_39 PM" src="https://github.com/user-attachments/assets/170cd30d-8180-48a7-987c-ce44f0c874d3" />
-
-------------------------------------------------------------------------
-
-## ⚙️ Installation
-
-``` bash
-git clone <repository-url>
-cd PCB_Defect_EdgeAI
-pip install -r requirements.txt
+python tools/prepare_raw.py --raw dataset_raw --out dataset_prepared
+python tools/make_splits.py --root dataset_prepared --out data/splits
+python tools/bench.py --data dataset_prepared --manifest data/splits/manifest.csv --recipe original --models convnext_tiny --views orig --epochs 60 --tag baseline_original
+python tools/export_onnx_bench.py --data dataset_prepared --manifest data/splits/manifest.csv --model efficientnet_b0 --out results/export_effnet
 ```
+Training ran on Google Colab (NVIDIA T4, plus CPU for the export check). The local PC could not load PyTorch because of a Windows Application Control policy.
 
-------------------------------------------------------------------------
-
-## 🚀 Training
-
-``` bash
-python train.py
-```
-------------------------------------------------------------------------
-## Training Pipeline
-
-<img width="1536" height="1024" alt="ChatGPT Image Jul 5, 2026, 09_13_32 PM" src="https://github.com/user-attachments/assets/f474a983-ce4b-4bbe-9abc-574c195fa713" />
-
-
-------------------------------------------------------------------------
-
-## 📈 Evaluation
-
-``` bash
-python evaluate.py
-```
-
-
-------------------------------------------------------------------------
-##  Evaluation Pipeline
-
-
-<img width="1536" height="1024" alt="ChatGPT Image Jul 5, 2026, 09_17_56 PM" src="https://github.com/user-attachments/assets/8631dbc4-fb0d-434c-99c0-41c59d381a63" />
-
-
-------------------------------------------------------------------------
-
-## 📦 Export ONNX
-
-``` bash
-python export_onnx.py
-```
-
-## 🖥 Streamlit Dashboard
-
-``` bash
-cd streamlit_app
-streamlit run app.py
-```
-
-------------------------------------------------------------------------
-###  Streamlit Deployment Architecture
-
-<img width="1536" height="1024" alt="ChatGPT Image Jul 5, 2026, 09_17_56 PM" src="https://github.com/user-attachments/assets/73795cd7-ca6f-409b-84f6-29cd19aff011" />
-
-
-------------------------------------------------------------------------
-### Dashboard Features
-
--   Upload PCB Image
--   Real-Time Prediction
--   Confidence Score
--   Top-3 Predictions
--   Probability Distribution
--   Confidence Gauge
--   GPU Information
--   Download Prediction Report
-
-------------------------------------------------------------------------
-
-## 📊 Results
-
-  Metric                         Value
-  -------------------------- ---------
-  Best Validation Accuracy      72.04%
-  Classes                            8
-  Framework                    PyTorch
-
-------------------------------------------------------------------------
-
-## 🔮 Future Work
-
--   Larger dataset
--   Better class balance
--   TensorRT optimization
--   Edge deployment
--   Model quantization
-
-------------------------------------------------------------------------
-
-## 📚 Technologies
-
--   Python
--   PyTorch
--   Torchvision
--   Streamlit
--   ONNX
--   Plotly
--   Pandas
--   NumPy
-
-------------------------------------------------------------------------
-
-## 📄 License
-
-This project is intended for educational, research, and demonstration
-purposes.
-
-------------------------------------------------------------------------
-
-## 👩‍💻 Author
-
-**Annie Darling Kanmani**
-
-B.Tech Artificial Intelligence & Data Science
-
-⭐ If you found this project useful, consider giving it a star on
-GitHub.
+## Future work
+- Leave-one-archive-out evaluation across all eight classes.
+- Source-balanced training and a reverse-direction check on all classes.
+- Holdout evaluation, once the model is frozen.
+- Threshold calibration for the deployed model, using out-of-fold predictions.
+- An API for the model, and a hosted dashboard.

@@ -1,0 +1,12 @@
+# Training and analysis tools (tools/). Training ran on Google Colab (CUDA GPU, PyTorch).
+torch>=2.2
+torchvision>=0.17
+numpy>=1.26
+pandas>=2.0
+opencv-python>=4.9
+pillow>=10.0
+onnx>=1.16
+onnxruntime>=1.18
+
+# Dashboard (pcb_dashboard.py): see requirements_dashboard.txt
+streamlit>=1.45

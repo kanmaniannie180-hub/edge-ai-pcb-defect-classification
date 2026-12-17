@@ -22,3 +22,10 @@ checkpoints/
 *.pth
 *.onnx
 *.onnx.data
+# Added for the dashboard and Colab work
+dash_env/
+env/
+history/
+results/
+colab_bundle*.zip
+*.pt

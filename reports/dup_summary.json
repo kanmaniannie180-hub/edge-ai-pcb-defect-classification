@@ -1,0 +1,10 @@
+{
+  "images": 632,
+  "pairs": 1513,
+  "exact_pairs": 0,
+  "clusters_with_dups": 2,
+  "images_in_dup_clusters": 87,
+  "clusters_crossing_splits": null,
+  "clusters_with_conflicting_labels": 0,
+  "threshold": 0.98
+}

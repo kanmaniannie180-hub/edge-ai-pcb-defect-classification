@@ -1,0 +1,5 @@
+model,view,n,accuracy,macro_f1,ece,params_M,minutes,acc_other,acc_carinthia
+convnext_tiny,orig,505,0.7564,0.7285,0.0849,27.8,7.1,0.612,0.966
+resnet50,orig,505,0.7386,0.7069,0.0814,23.5,5.7,0.585,0.961
+efficientnet_b0,orig,505,0.7505,0.7201,0.0986,4.0,5.0,0.605,0.961
+mobilenet_v3_large,orig,505,0.7248,0.705,0.0866,4.2,4.1,0.565,0.956

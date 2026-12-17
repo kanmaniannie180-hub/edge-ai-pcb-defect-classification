@@ -1,0 +1,33 @@
+{
+ "model": "efficientnet_b0",
+ "trainval_images": 505,
+ "train_minutes": 1.3,
+ "hardware": "cuda",
+ "size_MB": {
+  "pytorch_state_dict": 16.35,
+  "onnx": 16.06
+ },
+ "parity": {
+  "argmax_agreement": 1.0,
+  "max_abs_prob_diff": 5.841255187988281e-06,
+  "n": 64
+ },
+ "latency": {
+  "pytorch_cpu": {
+   "p50_ms": 48.19,
+   "p95_ms": 58.35,
+   "throughput_per_s": 20.2
+  },
+  "pytorch_gpu": {
+   "p50_ms": 10.11,
+   "p95_ms": 14.77,
+   "throughput_per_s": 96.0
+  },
+  "onnxruntime_cpu": {
+   "p50_ms": 15.15,
+   "p95_ms": 18.49,
+   "throughput_per_s": 63.8
+  }
+ },
+ "pytorch_gpu_peak_mem_MB": 87.2
+}
